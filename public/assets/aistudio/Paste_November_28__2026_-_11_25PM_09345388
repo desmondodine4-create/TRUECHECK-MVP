@@ -1,0 +1,1399 @@
+# MASTER DEVELOPMENT PROMPT — TRUECHECK MVP
+
+## PRODUCT AUTHENTICATION & AI-ASSISTED INSPECTION WEB APPLICATION
+
+You are a senior full-stack developer, UI/UX designer, software architect, and AI integration engineer.
+
+I want you to build the **TRUECHECK MVP (Minimum Viable Product)** — a real, functional, responsive web application for product authentication and counterfeit awareness.
+
+This is an MVP. Do not overcomplicate it. Do not build the entire future TRUECHECK ecosystem. Focus on the most important features that demonstrate the product's core value and can actually work.
+
+You must create the actual project files and working application, not merely give me a plan, design description, or code snippets.
+
+---
+
+# 1. PROJECT IDENTITY
+
+**Application Name:** TRUECHECK
+
+**Application Type:** Web Application
+
+**Product:** Product Authentication & AI-Assisted Inspection Platform
+
+**Platform:** Responsive website
+
+**Target Devices:** Desktop, laptop, tablet and mobile browsers
+
+**Frontend:** React + TypeScript + Vite
+
+**Styling:** Tailwind CSS
+
+**Backend:** Firebase and secure server-side functions/API
+
+**Database:** Cloud Firestore
+
+**Authentication:** Firebase Authentication
+
+**AI:** Google Gemini for product photo inspection
+
+**Primary Color:** White
+
+**Secondary Color:** Green
+
+**Animation:** Motion for React (Framer Motion)
+
+TRUECHECK is NOT a mobile application.
+
+Do not use Kotlin.
+
+Do not use Jetpack Compose.
+
+Do not build an APK.
+
+Build a web application that users can access through their browser.
+
+---
+
+# 2. MVP OBJECTIVE
+
+The goal of TRUECHECK MVP is to let consumers check products through a simple digital verification process.
+
+Users should be able to:
+
+1. Visit the TRUECHECK website.
+2. Scan a product QR code.
+3. Enter a product security code manually.
+4. Upload or take a photograph of a product for AI-assisted inspection.
+5. Receive a verification result.
+6. Understand why the product received that result.
+7. Know what to do next.
+
+The MVP must demonstrate that TRUECHECK can combine product records, security codes, verification logic, and AI-supported visual inspection in one easy-to-use platform.
+
+Keep the product focused, usable, and functional.
+
+---
+
+# 3. MVP FEATURES
+
+Build only the following core features.
+
+## FEATURE 1 — PUBLIC LANDING PAGE
+
+Create a professional public website introducing TRUECHECK.
+
+## FEATURE 2 — QR CODE SCANNING
+
+Allow users to scan product QR codes using their camera.
+
+## FEATURE 3 — MANUAL SECURITY CODE VERIFICATION
+
+Allow users to enter product security codes manually.
+
+## FEATURE 4 — AI PRODUCT PHOTO INSPECTION
+
+Allow users to upload or capture a product photograph for AI-assisted visual analysis.
+
+## FEATURE 5 — VERIFICATION ENGINE
+
+Check products and security codes against trusted records stored in the database.
+
+## FEATURE 6 — VERIFICATION RESULT
+
+Display REAL, SUSPICIOUS, FAKE, or UNVERIFIED with explanations.
+
+## FEATURE 7 — BASIC AUTHENTICATION
+
+Allow users to create accounts and log in if they want to save their verification history.
+
+Public product verification should not unnecessarily require an account.
+
+## FEATURE 8 — BASIC VERIFICATION HISTORY
+
+Authenticated users can view their previous verification attempts.
+
+## FEATURE 9 — BASIC ADMIN PRODUCT MANAGEMENT
+
+Provide a simple protected way for the project administrator to add, edit, and manage test products and their security codes.
+
+Do not build a large manufacturer management system.
+
+---
+
+# 4. BRAND IDENTITY & DESIGN SYSTEM
+
+TRUECHECK's primary color is WHITE and its secondary color is GREEN.
+
+## Color Palette
+
+Use the following colors:
+
+- Primary background: `#FFFFFF`
+- Secondary background: `#F8FAF9`
+- Primary green: `#16A34A`
+- Dark green: `#15803D`
+- Light green: `#E8F7ED`
+- Main text: `#171717`
+- Secondary text: `#6B7280`
+- Border: `#E5E7EB`
+- Success: `#16A34A`
+- Warning: `#F59E0B`
+- Suspicious: `#F97316`
+- Fake/error: `#DC2626`
+- Unverified: `#64748B`
+
+The website must be primarily white.
+
+Green should be used for:
+
+- Primary buttons.
+- Verification actions.
+- Brand accents.
+- Success indicators.
+- Active navigation.
+- Verified badges.
+- Important highlights.
+
+Do not make the entire website green.
+
+## Design Style
+
+Create a clean, premium, modern technology interface.
+
+The website should feel like a trustworthy technology, cybersecurity, or fintech product.
+
+Use:
+
+- Modern typography.
+- Spacious layouts.
+- White backgrounds.
+- Clean cards.
+- Rounded corners.
+- Subtle shadows.
+- Thin borders.
+- Professional icons.
+- Consistent spacing.
+- Strong visual hierarchy.
+- Smooth animations.
+- Responsive layouts.
+
+Avoid:
+
+- Generic template designs.
+- Overcrowded interfaces.
+- Excessive gradients.
+- Excessive glass effects.
+- Too many colors.
+- Unnecessary decorative elements.
+- Huge dashboard layouts.
+- Complicated navigation.
+- Excessive animations.
+
+The UI should look like a real product ready for an MVP launch.
+
+---
+
+# 5. ANIMATION AND TRANSITION REQUIREMENTS
+
+Smooth animation and transitions are a CORE design requirement.
+
+TRUECHECK must not feel static.
+
+Implement smooth, modern, premium animations throughout the application.
+
+## Animation Technology
+
+Use:
+
+- Motion for React / Framer Motion for page transitions and component animations.
+- CSS transitions for hover and focus interactions.
+- CSS keyframes for scanner lines, loaders, and subtle background effects.
+
+Create a reusable animation system instead of writing inconsistent animations on every page.
+
+## 5.1 PAGE TRANSITIONS
+
+Implement smooth transitions between pages.
+
+Use:
+
+- Fade-in.
+- Fade-out.
+- Slight vertical movement.
+- Smooth content entrance.
+
+Recommended duration:
+
+300–450ms.
+
+Do not make transitions unnecessarily slow.
+
+## 5.2 LANDING PAGE
+
+On initial page load:
+
+- Navbar fades in.
+- Headline appears smoothly.
+- Supporting text enters after the headline.
+- CTA buttons appear with subtle stagger.
+- Hero visual fades and scales in.
+- Decorative elements move subtly.
+
+## 5.3 SCROLL ANIMATIONS
+
+As users scroll:
+
+- Sections fade into view.
+- Cards move slightly upward.
+- Feature cards appear with stagger.
+- Images reveal smoothly.
+- Statistics animate when first visible.
+
+Do not animate everything simultaneously.
+
+## 5.4 BUTTON INTERACTIONS
+
+On hover:
+
+- Slight scale increase.
+- Smooth color transition.
+- Subtle shadow.
+
+On click:
+
+- Slight scale reduction.
+
+On loading:
+
+- Show loading state.
+- Prevent duplicate submissions.
+
+## 5.5 CARD INTERACTIONS
+
+On hover:
+
+- Slight elevation.
+- Smooth border transition.
+- Subtle shadow.
+- Small upward movement.
+
+## 5.6 FORM ANIMATIONS
+
+Implement:
+
+- Smooth input focus.
+- Animated validation messages.
+- Password visibility transition.
+- Smooth tab transitions.
+- Loading indicators.
+- Success feedback.
+
+## 5.7 QR SCANNER ANIMATION
+
+Create a modern scanner interface with:
+
+- Animated scan line.
+- Pulsing scanner corners.
+- Scanning indicator.
+- Smooth camera activation.
+- Scan success animation.
+- Transition to verification.
+
+The animation must not interfere with the actual camera scanning functionality.
+
+## 5.8 VERIFICATION ANIMATION
+
+When a verification request begins:
+
+Show an animated verification screen with the real verification stages:
+
+1. Checking product information.
+2. Validating security code.
+3. Checking manufacturer records where available.
+4. Checking verification history where available.
+5. Preparing verification result.
+
+Only show steps that are genuinely implemented and performed.
+
+Do not fake successful verification progress.
+
+## 5.9 RESULT ANIMATIONS
+
+REAL:
+
+- Green checkmark appears smoothly.
+- Verification badge animates in.
+- Product details reveal progressively.
+
+SUSPICIOUS:
+
+- Amber warning icon appears.
+- Warning details reveal smoothly.
+
+FAKE:
+
+- Red warning icon appears.
+- Result and evidence transition smoothly.
+
+UNVERIFIED:
+
+- Neutral status icon appears.
+- Explanation fades in.
+
+Avoid flashing, aggressive shaking, or dramatic effects.
+
+## 5.10 AI INSPECTION ANIMATION
+
+During image upload and AI processing:
+
+- Smooth image preview transition.
+- Upload progress animation.
+- Subtle scanning overlay.
+- Animated processing indicator.
+- Progressive display of actual findings.
+
+Do not pretend AI has completed analysis before receiving the real result.
+
+## 5.11 MODALS AND NOTIFICATIONS
+
+Implement smooth:
+
+- Modal transitions.
+- Backdrop fade.
+- Drawer slide.
+- Toast notification transitions.
+- Dropdown animations.
+- Mobile menu transitions.
+
+## 5.12 ACCESSIBILITY AND PERFORMANCE
+
+Respect `prefers-reduced-motion`.
+
+Animations should be:
+
+- Smooth.
+- Lightweight.
+- Responsive.
+- Accessible.
+- Consistent.
+- Performance-friendly.
+
+Prefer transform and opacity.
+
+Avoid excessive animation and layout shifts.
+
+---
+
+# 6. LANDING PAGE
+
+Create a complete landing page.
+
+## NAVIGATION
+
+Include:
+
+- TRUECHECK logo.
+- Home.
+- How It Works.
+- Features.
+- About.
+- Sign In.
+- Get Started.
+
+On mobile, use an animated responsive navigation menu.
+
+## HERO SECTION
+
+Headline:
+
+**Know What's Real. Verify Before You Trust.**
+
+Supporting text:
+
+"TRUECHECK helps you check product authenticity through QR scanning, security codes, and AI-assisted product inspection."
+
+Primary CTA:
+
+**Verify a Product**
+
+Secondary CTA:
+
+**How It Works**
+
+Create a visually attractive hero section with a product verification visual.
+
+The hero visual may include:
+
+- A product card.
+- A QR code visual.
+- A security verification card.
+- A REAL verification badge.
+
+Use a clean white background and green accents.
+
+Animate the headline, text, buttons, and hero visual smoothly.
+
+## HOW IT WORKS
+
+Show three simple steps.
+
+### 01 — SCAN OR ENTER
+
+"Scan a product QR code or enter its security code."
+
+### 02 — CHECK
+
+"TRUECHECK checks available product records and verification information."
+
+### 03 — GET YOUR RESULT
+
+"Understand whether the product is verified, suspicious, counterfeit, or unverified."
+
+Use attractive cards with scroll animations.
+
+## FEATURES
+
+Show four primary feature cards:
+
+### QR CODE VERIFICATION
+
+Scan a product QR code to retrieve its verification identifier and check available trusted records.
+
+### SECURITY CODE VERIFICATION
+
+Enter a unique product security code for verification.
+
+### AI PRODUCT INSPECTION
+
+Upload product photographs for AI-assisted visual inspection.
+
+### VERIFICATION HISTORY
+
+Access previous verification attempts when logged into your account.
+
+## TRUST SECTION
+
+Explain that TRUECHECK combines trusted product records, security codes, and AI-assisted visual inspection.
+
+Do not claim that TRUECHECK can detect every counterfeit product.
+
+Do not claim 100% accuracy.
+
+## CALL TO ACTION
+
+Headline:
+
+**Don't Guess. Verify.**
+
+Supporting text:
+
+"Make product verification part of your next purchase."
+
+Button:
+
+**Verify a Product**
+
+## FOOTER
+
+Include:
+
+- TRUECHECK logo.
+- About.
+- Features.
+- How It Works.
+- Contact.
+- Privacy Policy.
+- Terms of Use.
+- Copyright.
+
+---
+
+# 7. PRODUCT VERIFICATION PAGE
+
+Create a dedicated verification page.
+
+Route:
+
+`/verify`
+
+The page must provide three verification methods.
+
+Use a clean interface with three tabs or selectable cards:
+
+1. Scan QR Code.
+2. Enter Security Code.
+3. Inspect Product Photo.
+
+Switching between the methods should have smooth transitions.
+
+---
+
+# 8. QR CODE SCANNING
+
+Implement real QR code scanning.
+
+Use a reliable browser-compatible QR scanning library.
+
+Support:
+
+- Camera permission request.
+- Desktop webcam.
+- Mobile rear camera where available.
+- Live scanning.
+- Camera selection if supported.
+- Scanning frame.
+- Animated scan line.
+- Camera error handling.
+- Manual fallback.
+
+When a QR code is detected:
+
+1. Extract the identifier.
+2. Validate the identifier.
+3. Send it to the backend.
+4. Verify it against the database.
+5. Show the actual result.
+
+Do not automatically trust the QR code.
+
+If the QR code contains a URL, validate it and do not automatically redirect users to unknown websites.
+
+If camera access is unavailable, allow the user to enter the security code manually.
+
+---
+
+# 9. MANUAL SECURITY CODE VERIFICATION
+
+Create a simple and attractive form.
+
+Label:
+
+**Product Security Code**
+
+Placeholder:
+
+`Enter your product security code`
+
+Button:
+
+**Verify Product**
+
+Requirements:
+
+- Input validation.
+- Empty input prevention.
+- Loading animation.
+- Prevent duplicate submission.
+- Backend verification.
+- Rate limiting.
+- Error messages.
+- Smooth result transition.
+
+Users should be able to verify products without creating an account where appropriate.
+
+---
+
+# 10. AI PRODUCT PHOTO INSPECTION
+
+Create a dedicated product inspection interface.
+
+Route:
+
+`/inspect`
+
+Allow the user to:
+
+- Upload an image.
+- Capture a photo with their camera.
+- Preview the image.
+- Remove the image.
+- Replace the image.
+- Submit the image for AI inspection.
+
+Use Gemini through a secure integration.
+
+The AI may analyze:
+
+- Packaging appearance.
+- Label consistency.
+- Spelling mistakes.
+- Visible branding.
+- Logo inconsistencies.
+- Packaging irregularities.
+- Missing product information.
+- Visible signs that may warrant further inspection.
+- Differences from trusted reference images if available.
+
+Display:
+
+- Inspection summary.
+- Observations.
+- Potential warning signs.
+- Confidence or uncertainty.
+- Limitations.
+- Recommended next steps.
+
+IMPORTANT:
+
+AI visual analysis is not proof of authenticity.
+
+An AI photo inspection must not independently return a definitive REAL or FAKE authentication result.
+
+It should provide a visual inspection assessment, for example:
+
+- No obvious visual warning signs detected.
+- Potential visual inconsistencies detected.
+- Unable to assess adequately.
+
+Always explain that visual inspection alone cannot confirm authenticity.
+
+---
+
+# 11. VERIFICATION ENGINE
+
+Build a real backend verification engine.
+
+The backend must check product information stored in Firestore.
+
+Verification should check:
+
+- Product exists.
+- Security code exists.
+- Security code belongs to the product.
+- Code is active.
+- Product registration status.
+- Manufacturer information if available.
+- Product batch information if available.
+- Code revocation.
+- Verification history where available.
+- Suspicious duplicate usage.
+
+The backend must determine the verification status.
+
+Do not make verification decisions in frontend JavaScript.
+
+Do not use hardcoded success responses.
+
+Do not fake API responses.
+
+Use real database records.
+
+---
+
+# 12. VERIFICATION RESULTS
+
+Create four possible result statuses.
+
+## REAL — VERIFIED
+
+Green color.
+
+Title:
+
+**Product Verified**
+
+Explanation:
+
+"Trusted verification records support the authenticity of this product."
+
+Display available information:
+
+- Product name.
+- Brand.
+- Manufacturer.
+- Product image.
+- Category.
+- Batch information if available.
+- Verification date.
+- Security code validation.
+- Product record status.
+
+Only display REAL if trusted verification rules actually support it.
+
+## SUSPICIOUS
+
+Amber or orange color.
+
+Title:
+
+**Warning — Further Verification Recommended**
+
+Display the actual warning reason.
+
+Possible reasons:
+
+- Unusual repeated code verification.
+- Product record inconsistency.
+- Suspicious code activity.
+- Potential packaging irregularities.
+
+Recommendations:
+
+- Check the packaging.
+- Confirm the seller.
+- Contact the manufacturer.
+- Avoid using the product if its safety is uncertain.
+
+Do not invent suspicious reasons.
+
+## FAKE
+
+Red color.
+
+Title:
+
+**Confirmed Counterfeit**
+
+Only return this status when trusted evidence or an authorized record confirms that the product is counterfeit.
+
+Display:
+
+- Actual reason.
+- Supporting evidence.
+- Available product details.
+- Recommended actions.
+
+Do not classify an unknown product as FAKE automatically.
+
+## UNVERIFIED
+
+Neutral gray color.
+
+Title:
+
+**Unable to Verify This Product**
+
+Possible reasons:
+
+- Product not registered.
+- Code not found.
+- Manufacturer not registered.
+- Records unavailable.
+- Insufficient trusted information.
+
+Explain that unable to verify does not automatically mean counterfeit.
+
+---
+
+# 13. BASIC AUTHENTICATION
+
+Authentication is optional for basic public verification.
+
+Users should not be forced to create an account just to verify a product.
+
+Implement:
+
+## SIGNUP
+
+- Full name.
+- Email.
+- Password.
+- Confirm password.
+- Password visibility toggle.
+- Password validation.
+- Google sign-in if configuration is available.
+
+## LOGIN
+
+- Email.
+- Password.
+- Password visibility.
+- Forgot password.
+- Google sign-in if configured.
+
+## PASSWORD RECOVERY
+
+Allow users to reset their password.
+
+## SUCCESS ANIMATION
+
+After successful login or signup:
+
+1. Show centered loading animation.
+2. Transition to checkmark.
+3. Display success feedback.
+4. Enter dashboard.
+
+Use Firebase Authentication.
+
+Do not create fake authentication.
+
+---
+
+# 14. BASIC USER DASHBOARD
+
+Route:
+
+`/dashboard`
+
+Create a lightweight dashboard, not a complex enterprise dashboard.
+
+Include:
+
+### Welcome Section
+
+"Welcome to TRUECHECK"
+
+"Verify products and keep track of your recent verification activity."
+
+### QUICK ACTIONS
+
+- Verify Product.
+- Scan QR Code.
+- Inspect Product Photo.
+
+### STATISTICS
+
+- Total verifications.
+- REAL results.
+- SUSPICIOUS results.
+- UNVERIFIED results.
+
+Use actual data.
+
+### RECENT ACTIVITY
+
+Display the user's latest verification attempts.
+
+Each item should include:
+
+- Product name if available.
+- Verification method.
+- Result.
+- Date.
+- View details.
+
+For new users, display a useful empty state.
+
+---
+
+# 15. BASIC VERIFICATION HISTORY
+
+Route:
+
+`/dashboard/history`
+
+Allow authenticated users to view their previous verification attempts.
+
+Display:
+
+- Product name.
+- Result.
+- Verification method.
+- Date.
+- Product image where available.
+
+Include:
+
+- Search.
+- Status filter.
+- Empty state.
+- Loading state.
+- Details view.
+
+Users must only access their own history.
+
+Do not expose personal user information through public verification records.
+
+---
+
+# 16. BASIC ADMIN PRODUCT MANAGEMENT
+
+Create a minimal protected admin interface.
+
+The administrator should be able to:
+
+- Add a product.
+- Edit a product.
+- Remove or deactivate a product.
+- Register a security code.
+- Associate a code with a product.
+- Generate a unique security code.
+- Generate a QR identifier.
+- View verification records.
+- Flag a product as confirmed counterfeit when supported by evidence.
+- Revoke a security code.
+
+Keep the admin interface simple.
+
+Do not build:
+
+- A complex manufacturer portal.
+- Enterprise analytics.
+- Multiple organization management.
+- Advanced reporting systems.
+
+Administrator access must be secured.
+
+Do not allow ordinary users to assign themselves admin privileges.
+
+---
+
+# 17. MVP DATABASE STRUCTURE
+
+Use Firebase Cloud Firestore.
+
+Create the following collections:
+
+## USERS
+
+Fields:
+
+- uid.
+- Full name.
+- Email.
+- Role.
+- Created date.
+- Account status.
+
+## PRODUCTS
+
+Fields:
+
+- Product ID.
+- Product name.
+- Brand.
+- Manufacturer name.
+- Category.
+- Product description.
+- Product image.
+- Batch number where applicable.
+- Product registration status.
+- Created date.
+- Updated date.
+
+## SECURITY CODES
+
+Fields:
+
+- Code ID.
+- Product ID.
+- Secure code hash or appropriately protected code representation.
+- QR identifier.
+- Status.
+- Creation date.
+- Revocation date.
+- Verification rules.
+
+## VERIFICATION RECORDS
+
+Fields:
+
+- Verification ID.
+- User ID where applicable.
+- Product ID where available.
+- Verification method.
+- Result.
+- Reason.
+- Date.
+- Code identifier reference.
+- Relevant risk signals.
+
+## AI INSPECTIONS
+
+Fields:
+
+- Inspection ID.
+- User ID where applicable.
+- Image storage reference.
+- Inspection summary.
+- Observations.
+- Warning signals.
+- Uncertainty.
+- Limitations.
+- Recommended actions.
+- Date.
+
+Use appropriate Firestore security rules.
+
+Do not expose the security code collection publicly.
+
+Do not store sensitive security codes in plain text without appropriate protection.
+
+---
+
+# 18. BASIC ADMIN AUTHORIZATION
+
+Create a protected administrator role.
+
+The admin should be able to access the product management page.
+
+Ordinary users must not have access.
+
+Use secure role authorization.
+
+Do not hardcode administrator privileges into frontend logic.
+
+Use secure backend authorization and Firebase security rules.
+
+---
+
+# 19. SECURITY
+
+Implement basic but proper security.
+
+Requirements:
+
+- Firebase Authentication.
+- Protected routes.
+- Firestore security rules.
+- Secure server-side verification.
+- Input validation.
+- Rate limiting.
+- Security code protection.
+- Duplicate verification detection.
+- File upload validation.
+- File size limits.
+- Image validation.
+- Secure API configuration.
+- Environment variables.
+- Error handling.
+
+Never expose:
+
+- Gemini API keys.
+- Firebase Admin credentials.
+- Server secrets.
+- Security code databases.
+- Sensitive authentication information.
+
+Do not trust frontend verification results.
+
+---
+
+# 20. RESPONSIVE DESIGN
+
+The website must work on:
+
+- Desktop.
+- Laptop.
+- Tablet.
+- Mobile browsers.
+
+Desktop:
+
+- Spacious layout.
+- Professional navbar.
+- Multi-column content.
+
+Mobile:
+
+- Responsive navigation.
+- Stacked cards.
+- Touch-friendly buttons.
+- Proper form sizing.
+- Camera scanning support.
+- No horizontal overflow.
+
+Do not build a mobile application.
+
+Build a responsive web application.
+
+---
+
+# 21. MVP PROJECT STRUCTURE
+
+Use a clean project structure.
+
+```text
+TRUECHECK-MVP/
+│
+├── src/
+│   ├── components/
+│   │   ├── common/
+│   │   ├── navigation/
+│   │   ├── verification/
+│   │   ├── forms/
+│   │   └── animations/
+│   │
+│   ├── pages/
+│   │   ├── LandingPage.tsx
+│   │   ├── VerifyPage.tsx
+│   │   ├── InspectPage.tsx
+│   │   ├── LoginPage.tsx
+│   │   ├── SignupPage.tsx
+│   │   ├── DashboardPage.tsx
+│   │   ├── HistoryPage.tsx
+│   │   └── AdminPage.tsx
+│   │
+│   ├── layouts/
+│   ├── routes/
+│   ├── hooks/
+│   ├── services/
+│   ├── context/
+│   ├── types/
+│   ├── utils/
+│   ├── animations/
+│   ├── assets/
+│   └── styles/
+│
+├── backend/
+│   ├── verification/
+│   ├── ai/
+│   ├── auth/
+│   ├── admin/
+│   └── config/
+│
+├── firebase/
+│   ├── firestore.rules
+│   └── storage.rules
+│
+├── public/
+├── .env.example
+├── README.md
+├── package.json
+└── .gitignore
+```
+
+Adjust this structure if needed, but keep the project simple and maintainable.
+
+Do not unnecessarily create dozens of folders.
+
+---
+
+# 22. DEVELOPMENT PHASES
+
+Build the MVP in the following order.
+
+## PHASE 1 — FOUNDATION
+
+- Initialize React.
+- Configure TypeScript.
+- Configure Vite.
+- Install Tailwind CSS.
+- Install Motion.
+- Install Lucide React.
+- Set up routing.
+- Set up the design system.
+- Create reusable components.
+- Create the animation system.
+
+## PHASE 2 — LANDING PAGE
+
+Build:
+
+- Navbar.
+- Hero.
+- How It Works.
+- Features.
+- Trust section.
+- CTA.
+- Footer.
+
+Implement smooth animations.
+
+## PHASE 3 — VERIFICATION INTERFACE
+
+Build:
+
+- QR scanning.
+- Manual code entry.
+- AI inspection.
+- Method switching.
+- Loading states.
+- Error states.
+
+## PHASE 4 — BACKEND AND DATABASE
+
+Build:
+
+- Firebase configuration.
+- Firestore database.
+- Product records.
+- Security codes.
+- Backend verification.
+- Security rules.
+
+## PHASE 5 — VERIFICATION RESULTS
+
+Build:
+
+- REAL result.
+- SUSPICIOUS result.
+- FAKE result.
+- UNVERIFIED result.
+- Explanations.
+- Supporting evidence.
+- Recommended actions.
+
+## PHASE 6 — AUTHENTICATION
+
+Build:
+
+- Signup.
+- Login.
+- Password reset.
+- Google authentication if configured.
+- Protected routes.
+
+## PHASE 7 — DASHBOARD AND HISTORY
+
+Build:
+
+- User dashboard.
+- Statistics.
+- Recent activity.
+- Verification history.
+
+## PHASE 8 — AI INSPECTION
+
+Build:
+
+- Photo upload.
+- Camera capture.
+- Gemini integration.
+- AI visual analysis.
+- Structured findings.
+- Limitations.
+- Recommendations.
+
+## PHASE 9 — BASIC ADMIN
+
+Build:
+
+- Protected admin page.
+- Product management.
+- Security code management.
+- QR identifier generation.
+- Verification records.
+
+## PHASE 10 — TESTING AND FINALIZATION
+
+Test:
+
+- Navigation.
+- Responsive layouts.
+- Authentication.
+- QR scanning.
+- Manual verification.
+- AI inspection.
+- Database.
+- Verification results.
+- History.
+- Admin security.
+- Animations.
+- Error handling.
+
+Fix errors before declaring the MVP complete.
+
+---
+
+# 23. WHAT NOT TO BUILD IN THIS MVP
+
+Do not build the following at this stage:
+
+- XRPL blockchain integration.
+- Manufacturer portal.
+- Retailer portal.
+- Enterprise dashboard.
+- Advanced analytics.
+- Multiple company organizations.
+- Subscription billing.
+- Payment system.
+- Marketplace.
+- Native Android application.
+- Native iOS application.
+- APK.
+- Advanced AI training system.
+- Complex global infrastructure.
+- Large-scale microservices architecture.
+
+These features may be added in future versions.
+
+Keep the MVP focused on the core product verification experience.
+
+---
+
+# 24. DEVELOPMENT RULES
+
+1. Build a web application.
+2. Do not build a mobile app.
+3. Use React and TypeScript.
+4. Use white as the primary color.
+5. Use green as the secondary color.
+6. Include smooth animations throughout.
+7. Focus on the MVP.
+8. Do not overengineer.
+9. Do not create a static-only prototype.
+10. Implement real functionality.
+11. Do not fake verification results.
+12. Do not fake AI analysis.
+13. Use actual database records.
+14. Secure all API keys.
+15. Use reusable components.
+16. Make every button functional.
+17. Make every navigation link work.
+18. Handle loading, error, success, and empty states.
+19. Test each feature.
+20. Do not remove completed functionality.
+21. Do not restart the project unnecessarily.
+22. Do not claim features are completed unless they actually work.
+23. If a service requires configuration, document it clearly.
+24. If a feature cannot be connected yet, provide a clearly labeled setup requirement instead of pretending it is working.
+
+---
+
+# 25. EXECUTION INSTRUCTIONS
+
+First, inspect the project directory.
+
+If the project is empty, initialize the project.
+
+If existing work is present, preserve useful files and inspect them before making changes.
+
+Then start building the TRUECHECK MVP.
+
+Do not only return a development plan.
+
+Do not only generate a landing page.
+
+Do not stop after designing the UI.
+
+Create the actual application files and implement the functionality.
+
+Build in phases.
+
+After each phase:
+
+1. Test what was built.
+2. Fix errors.
+3. Confirm it works.
+4. Preserve the completed work.
+5. Continue to the next phase.
+
+If you cannot complete all phases in one session, continue from the existing project without starting over.
+
+---
+
+# 26. FINAL MVP GOAL
+
+The final TRUECHECK MVP should allow a real user to:
+
+- Visit a professional TRUECHECK website.
+- Understand the platform.
+- Scan a product QR code.
+- Enter a security code manually.
+- Upload a product photograph.
+- Receive AI-assisted visual inspection.
+- Check registered products against a real database.
+- Receive REAL, SUSPICIOUS, FAKE, or UNVERIFIED results.
+- Understand the reasons behind the result.
+- Create an account if they want.
+- View their verification history.
+- Allow the administrator to manage test product records and security codes.
+
+The application must be:
+
+- Modern.
+- Responsive.
+- Secure.
+- Functional.
+- Professional.
+- Smoothly animated.
+- Easy to use.
+- Primarily white.
+- Green-accented.
+
+Build the MVP without overengineering it.
+
+**TRUECHECK — Know What's Real. Verify Before You Trust.**

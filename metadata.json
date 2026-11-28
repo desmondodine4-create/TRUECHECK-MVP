@@ -1,0 +1,6 @@
+{
+  "name": "TRUECHECK",
+  "description": "Product Authentication & AI-Assisted Inspection Platform — Know What's Real. Verify Before You Trust.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
