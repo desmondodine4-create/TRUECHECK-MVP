@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import QRCode from 'qrcode';
 import {
   Plus,
@@ -13,19 +13,30 @@ import {
   Edit3,
   AlertCircle,
   Lock,
+  Users,
+  Activity,
+  RefreshCw,
+  Search,
+  UserCheck,
+  UserX,
+  Camera,
 } from 'lucide-react';
 import { PageTransition, MotionButton } from '../animations/motion';
 import { useAuth } from '../context/AuthContext';
 import { apiRequest } from '../services/api';
 import { ProductImage } from '../components/common/ProductImage';
 import type {
+  AdminInspectionItem,
+  AdminOverviewStats,
+  AdminUserSummary,
+  AdminVerificationItem,
   ProductRecord,
   ProductRegistrationStatus,
   SecurityCodeSummary,
-  VerificationHistoryItem,
+  VerificationStatus,
 } from '../types/truecheck';
 
-type AdminTab = 'products' | 'codes' | 'records';
+type AdminTab = 'users' | 'activity' | 'products' | 'codes';
 
 interface BootstrapStatus {
   hasAdmin: boolean;
@@ -35,19 +46,30 @@ interface BootstrapStatus {
 }
 
 export function AdminPage() {
-  const { token, isAdmin, updateSession } = useAuth();
+  const { user: currentUser, token, isAdmin, updateSession } = useAuth();
 
   const [bootstrap, setBootstrap] = useState<BootstrapStatus | null>(null);
   const [claimPasscode, setClaimPasscode] = useState('');
   const [claimError, setClaimError] = useState<string | null>(null);
   const [claiming, setClaiming] = useState(false);
 
-  const [activeTab, setActiveTab] = useState<AdminTab>('products');
+  const [activeTab, setActiveTab] = useState<AdminTab>('users');
+  const [overview, setOverview] = useState<AdminOverviewStats | null>(null);
+  const [users, setUsers] = useState<AdminUserSummary[]>([]);
   const [products, setProducts] = useState<ProductRecord[]>([]);
   const [codes, setCodes] = useState<SecurityCodeSummary[]>([]);
-  const [records, setRecords] = useState<VerificationHistoryItem[]>([]);
+  const [records, setRecords] = useState<AdminVerificationItem[]>([]);
+  const [inspections, setInspections] = useState<AdminInspectionItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // User & Activity Monitoring Filters
+  const [userSearch, setUserSearch] = useState('');
+  const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
+  const [activityView, setActivityView] = useState<'verifications' | 'inspections'>('verifications');
+  const [activitySearch, setActivitySearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'ALL' | VerificationStatus>('ALL');
 
   // Add / Edit Product State
   const [editingProductId, setEditingProductId] = useState<string | null>(null);
@@ -76,28 +98,42 @@ export function AdminPage() {
   } | null>(null);
   const [copiedCode, setCopiedCode] = useState(false);
 
-  const loadAdminData = useCallback(async () => {
-    if (!token || !isAdmin) return;
-    setLoading(true);
-    setError(null);
-    try {
-      const [pRes, cRes, vRes] = await Promise.all([
-        apiRequest<{ products: ProductRecord[] }>('/api/admin/products', {}, token),
-        apiRequest<{ codes: SecurityCodeSummary[] }>('/api/admin/codes', {}, token),
-        apiRequest<{ records: VerificationHistoryItem[] }>('/api/admin/verifications', {}, token),
-      ]);
-      setProducts(pRes.products);
-      setCodes(cRes.codes);
-      setRecords(vRes.records);
-      if (pRes.products.length > 0 && !codeProductId) {
-        setCodeProductId(pRes.products[0].id);
+  const loadAdminData = useCallback(
+    async (isManualRefresh = false) => {
+      if (!token || !isAdmin) return;
+      if (isManualRefresh) {
+        setRefreshing(true);
+      } else {
+        setLoading(true);
       }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to load admin registry.');
-    } finally {
-      setLoading(false);
-    }
-  }, [token, isAdmin, codeProductId]);
+      setError(null);
+      try {
+        const [ovRes, uRes, pRes, cRes, vRes, iRes] = await Promise.all([
+          apiRequest<{ overview: AdminOverviewStats }>('/api/admin/overview', {}, token),
+          apiRequest<{ users: AdminUserSummary[] }>('/api/admin/users', {}, token),
+          apiRequest<{ products: ProductRecord[] }>('/api/admin/products', {}, token),
+          apiRequest<{ codes: SecurityCodeSummary[] }>('/api/admin/codes', {}, token),
+          apiRequest<{ records: AdminVerificationItem[] }>('/api/admin/verifications', {}, token),
+          apiRequest<{ inspections: AdminInspectionItem[] }>('/api/admin/inspections', {}, token),
+        ]);
+        setOverview(ovRes.overview);
+        setUsers(uRes.users);
+        setProducts(pRes.products);
+        setCodes(cRes.codes);
+        setRecords(vRes.records);
+        setInspections(iRes.inspections);
+        if (pRes.products.length > 0 && !codeProductId) {
+          setCodeProductId(pRes.products[0].id);
+        }
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Unable to load admin console.');
+      } finally {
+        setLoading(false);
+        setRefreshing(false);
+      }
+    },
+    [token, isAdmin, codeProductId],
+  );
 
   useEffect(() => {
     if (!token) return;
@@ -108,11 +144,56 @@ export function AdminPage() {
 
   useEffect(() => {
     if (isAdmin) {
-      loadAdminData();
+      loadAdminData(false);
     } else {
       setLoading(false);
     }
   }, [isAdmin, loadAdminData]);
+
+  const filteredUsers = useMemo(() => {
+    const q = userSearch.trim().toLowerCase();
+    if (!q) return users;
+    return users.filter(
+      (u) =>
+        u.fullName.toLowerCase().includes(q) ||
+        u.email.toLowerCase().includes(q) ||
+        u.role.toLowerCase().includes(q),
+    );
+  }, [users, userSearch]);
+
+  const selectedUserObj = useMemo(
+    () => (selectedUserId ? users.find((u) => u.uid === selectedUserId) ?? null : null),
+    [selectedUserId, users],
+  );
+
+  const filteredVerifications = useMemo(() => {
+    const q = activitySearch.trim().toLowerCase();
+    return records.filter((rec) => {
+      if (selectedUserId && rec.userId !== selectedUserId) return false;
+      if (statusFilter !== 'ALL' && rec.status !== statusFilter) return false;
+      if (!q) return true;
+      return (
+        (rec.productName ?? '').toLowerCase().includes(q) ||
+        (rec.userName ?? '').toLowerCase().includes(q) ||
+        (rec.userEmail ?? '').toLowerCase().includes(q) ||
+        (rec.codeReference ?? '').toLowerCase().includes(q)
+      );
+    });
+  }, [records, selectedUserId, statusFilter, activitySearch]);
+
+  const filteredInspections = useMemo(() => {
+    const q = activitySearch.trim().toLowerCase();
+    return inspections.filter((insp) => {
+      if (selectedUserId && insp.userId !== selectedUserId) return false;
+      if (!q) return true;
+      return (
+        (insp.productHint ?? '').toLowerCase().includes(q) ||
+        (insp.userName ?? '').toLowerCase().includes(q) ||
+        (insp.userEmail ?? '').toLowerCase().includes(q) ||
+        insp.summary.toLowerCase().includes(q)
+      );
+    });
+  }, [inspections, selectedUserId, activitySearch]);
 
   const handleClaimAdmin = async (e: FormEvent) => {
     e.preventDefault();
@@ -134,6 +215,25 @@ export function AdminPage() {
       setClaimError(err instanceof Error ? err.message : 'Unable to verify administrator access.');
     } finally {
       setClaiming(false);
+    }
+  };
+
+  const handleToggleUserStatus = async (target: AdminUserSummary) => {
+    if (!token) return;
+    const nextStatus = target.accountStatus === 'active' ? 'suspended' : 'active';
+    setError(null);
+    try {
+      await apiRequest(
+        `/api/admin/users/${target.uid}`,
+        {
+          method: 'PATCH',
+          body: JSON.stringify({ accountStatus: nextStatus }),
+        },
+        token,
+      );
+      await loadAdminData(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to update user status.');
     }
   };
 
@@ -181,18 +281,26 @@ export function AdminPage() {
         evidenceNote: prodEvidence || null,
       };
       if (editingProductId) {
-        await apiRequest(`/api/admin/products/${editingProductId}`, {
-          method: 'PATCH',
-          body: JSON.stringify(body),
-        }, token);
+        await apiRequest(
+          `/api/admin/products/${editingProductId}`,
+          {
+            method: 'PATCH',
+            body: JSON.stringify(body),
+          },
+          token,
+        );
       } else {
-        await apiRequest('/api/admin/products', {
-          method: 'POST',
-          body: JSON.stringify(body),
-        }, token);
+        await apiRequest(
+          '/api/admin/products',
+          {
+            method: 'POST',
+            body: JSON.stringify(body),
+          },
+          token,
+        );
       }
       resetProductForm();
-      await loadAdminData();
+      await loadAdminData(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to save product.');
     } finally {
@@ -216,7 +324,7 @@ export function AdminPage() {
         },
         token,
       );
-      await loadAdminData();
+      await loadAdminData(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to update product status.');
     }
@@ -226,7 +334,7 @@ export function AdminPage() {
     if (!token) return;
     try {
       await apiRequest(`/api/admin/products/${id}`, { method: 'DELETE' }, token);
-      await loadAdminData();
+      await loadAdminData(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to delete product.');
     }
@@ -265,7 +373,7 @@ export function AdminPage() {
         qrDataUrl,
       });
       setCustomCode('');
-      await loadAdminData();
+      await loadAdminData(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to generate security code.');
     } finally {
@@ -284,7 +392,7 @@ export function AdminPage() {
         },
         token,
       );
-      await loadAdminData();
+      await loadAdminData(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to update security code status.');
     }
@@ -309,7 +417,7 @@ export function AdminPage() {
               <p className="text-sm text-[#6B7280] mt-1.5 leading-relaxed">
                 {needsInitialSetup
                   ? 'No administrator has been claimed yet. Choose an administrator passcode (at least 8 characters) to claim admin privileges for this account.'
-                  : 'Enter the server administrator passcode to unlock product and security code management.'}
+                  : 'Enter the server administrator passcode to unlock user monitoring, activity logs, and product management.'}
               </p>
             </div>
 
@@ -355,37 +463,97 @@ export function AdminPage() {
   return (
     <PageTransition className="py-10 sm:py-12 bg-[#F8FAF9] min-h-[calc(100vh-140px)]">
       <div className="max-w-[1200px] mx-auto px-4 sm:px-6 space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        {/* Header & Refresh */}
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#171717]">
-              Admin Product Management
+              Developer &amp; Admin Console
             </h1>
             <p className="text-sm text-[#6B7280] mt-1">
-              Manage test products, hashed security codes, QR identifiers, and verification logs.
+              Monitor registered users, platform-wide verification activity, AI inspections, products, and security codes.
             </p>
           </div>
 
-          <div className="flex items-center gap-1 p-1 bg-white border border-[#E5E7EB] rounded-xl self-start">
-            {(
-              [
-                { id: 'products', label: 'Products' },
-                { id: 'codes', label: 'Security Codes & QR' },
-                { id: 'records', label: 'Verification Logs' },
-              ] as const
-            ).map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className={`px-3.5 py-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
-                  activeTab === tab.id
-                    ? 'bg-[#16A34A] text-white'
-                    : 'text-[#6B7280] hover:text-[#171717]'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
+          <div className="flex flex-wrap items-center gap-3 self-start lg:self-auto">
+            <button
+              type="button"
+              onClick={() => loadAdminData(true)}
+              disabled={refreshing}
+              className="px-3.5 py-2 text-xs font-semibold text-[#171717] bg-white hover:bg-[#E8F7ED]/60 border border-[#E5E7EB] rounded-xl inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 text-[#16A34A] ${refreshing ? 'animate-spin' : ''}`} />
+              {refreshing ? 'Refreshing...' : 'Refresh'}
+            </button>
+
+            <div className="flex flex-wrap items-center gap-1 p-1 bg-white border border-[#E5E7EB] rounded-xl">
+              {(
+                [
+                  { id: 'users', label: 'Users', icon: Users },
+                  { id: 'activity', label: 'Activity Monitor', icon: Activity },
+                  { id: 'products', label: 'Products', icon: Plus },
+                  { id: 'codes', label: 'Codes & QR', icon: KeyRound },
+                ] as const
+              ).map((tab) => {
+                const Icon = tab.icon;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`px-3 py-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap ${
+                      activeTab === tab.id
+                        ? 'bg-[#16A34A] text-white'
+                        : 'text-[#6B7280] hover:text-[#171717]'
+                    }`}
+                  >
+                    <Icon className="w-3.5 h-3.5" />
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
+        {/* Platform KPI Overview Strip */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div className="bg-white border border-[#E5E7EB] rounded-2xl p-5">
+            <p className="text-xs font-medium text-[#6B7280]">Registered Users</p>
+            <p className="text-3xl font-bold text-[#171717] mt-2 tabular-nums">
+              {loading ? '—' : overview?.totalUsers ?? 0}
+            </p>
+            <p className="text-xs text-[#6B7280] mt-1 tabular-nums">
+              {overview?.activeUsers ?? 0} active · {overview?.adminUsers ?? 0} admin
+            </p>
+          </div>
+
+          <div className="bg-white border border-[#E5E7EB] rounded-2xl p-5">
+            <p className="text-xs font-medium text-[#6B7280]">Total Verifications</p>
+            <p className="text-3xl font-bold text-[#16A34A] mt-2 tabular-nums">
+              {loading ? '—' : overview?.totalVerifications ?? 0}
+            </p>
+            <p className="text-xs text-[#6B7280] mt-1 tabular-nums">
+              {overview?.realCount ?? 0} REAL · {overview?.suspiciousCount ?? 0} SUSPICIOUS ·{' '}
+              {overview?.fakeCount ?? 0} FAKE
+            </p>
+          </div>
+
+          <div className="bg-white border border-[#E5E7EB] rounded-2xl p-5">
+            <p className="text-xs font-medium text-[#6B7280]">AI Photo Inspections</p>
+            <p className="text-3xl font-bold text-[#171717] mt-2 tabular-nums">
+              {loading ? '—' : overview?.totalAiInspections ?? 0}
+            </p>
+            <p className="text-xs text-[#6B7280] mt-1">Gemini visual packaging checks</p>
+          </div>
+
+          <div className="bg-white border border-[#E5E7EB] rounded-2xl p-5">
+            <p className="text-xs font-medium text-[#6B7280]">Registry Catalog</p>
+            <p className="text-3xl font-bold text-[#171717] mt-2 tabular-nums">
+              {loading ? '—' : overview?.totalProducts ?? 0}
+            </p>
+            <p className="text-xs text-[#6B7280] mt-1 tabular-nums">
+              {overview?.totalSecurityCodes ?? 0} security codes issued
+            </p>
           </div>
         </div>
 
@@ -396,7 +564,287 @@ export function AdminPage() {
           </div>
         )}
 
-        {/* TAB 1: PRODUCTS */}
+        {/* TAB 1: USERS DIRECTORY */}
+        {activeTab === 'users' && (
+          <div className="bg-white border border-[#E5E7EB] rounded-2xl overflow-hidden">
+            <div className="px-6 py-4 border-b border-[#E5E7EB] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h2 className="text-base font-semibold text-[#171717]">
+                  Registered Users ({filteredUsers.length})
+                </h2>
+                <p className="text-xs text-[#6B7280] mt-0.5">
+                  View every account, inspect their verification activity, or manage account status.
+                </p>
+              </div>
+              <div className="relative w-full sm:w-72">
+                <Search className="w-4 h-4 text-[#6B7280] absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="search"
+                  value={userSearch}
+                  onChange={(e) => setUserSearch(e.target.value)}
+                  placeholder="Search name, email, or role..."
+                  className="w-full pl-9 pr-3 py-2 text-sm bg-[#F8FAF9] border border-[#E5E7EB] rounded-xl focus:outline-none focus:border-[#16A34A] focus:bg-white"
+                />
+              </div>
+            </div>
+
+            {loading ? (
+              <div className="p-6 text-sm text-[#6B7280]">Loading user directory...</div>
+            ) : filteredUsers.length === 0 ? (
+              <div className="p-8 text-center text-sm text-[#6B7280]">
+                No registered users match your search.
+              </div>
+            ) : (
+              <div className="divide-y divide-[#E5E7EB]">
+                {filteredUsers.map((u) => {
+                  const isSelf = u.uid === currentUser?.uid;
+                  return (
+                    <div
+                      key={u.uid}
+                      className="px-6 py-4 flex flex-col md:flex-row md:items-center justify-between gap-4 hover:bg-[#F8FAF9] transition-colors"
+                    >
+                      <div className="space-y-1 min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-sm font-semibold text-[#171717]">{u.fullName}</span>
+                          <span className="text-xs text-[#6B7280]">{u.email}</span>
+                          <span
+                            className={`text-xs font-semibold px-2 py-0.5 rounded-md ${
+                              u.role === 'admin'
+                                ? 'bg-[#E8F7ED] text-[#15803D]'
+                                : 'bg-slate-100 text-[#64748B]'
+                            }`}
+                          >
+                            {u.role}
+                          </span>
+                          {u.accountStatus !== 'active' && (
+                            <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-red-50 text-[#DC2626]">
+                              suspended
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs text-[#6B7280] tabular-nums">
+                          Joined {new Date(u.createdAt).toLocaleDateString()} ·{' '}
+                          {u.verificationCount} verifications · {u.inspectionCount} AI inspections
+                          {u.lastActivityAt
+                            ? ` · Last active ${new Date(u.lastActivityAt).toLocaleString()}`
+                            : ' · No activity yet'}
+                        </p>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedUserId(u.uid);
+                            setActiveTab('activity');
+                          }}
+                          className="px-3 py-1.5 text-xs font-semibold text-[#15803D] bg-[#E8F7ED] hover:bg-[#16A34A]/20 rounded-lg inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                        >
+                          <Activity className="w-3.5 h-3.5" />
+                          View Activity
+                        </button>
+
+                        {!isSelf && (
+                          <button
+                            type="button"
+                            onClick={() => handleToggleUserStatus(u)}
+                            className={`px-3 py-1.5 text-xs font-medium rounded-lg inline-flex items-center gap-1.5 cursor-pointer border transition-colors ${
+                              u.accountStatus === 'active'
+                                ? 'text-[#DC2626] bg-white border-red-200 hover:bg-red-50'
+                                : 'text-[#15803D] bg-white border-[#16A34A]/30 hover:bg-[#E8F7ED]'
+                            }`}
+                          >
+                            {u.accountStatus === 'active' ? (
+                              <>
+                                <UserX className="w-3.5 h-3.5" />
+                                Suspend
+                              </>
+                            ) : (
+                              <>
+                                <UserCheck className="w-3.5 h-3.5" />
+                                Activate
+                              </>
+                            )}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* TAB 2: ACTIVITY MONITOR (ALL USERS + PUBLIC GUESTS) */}
+        {activeTab === 'activity' && (
+          <div className="space-y-4">
+            <div className="bg-white border border-[#E5E7EB] rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="flex items-center gap-1 p-1 bg-[#F8FAF9] border border-[#E5E7EB] rounded-xl">
+                  <button
+                    type="button"
+                    onClick={() => setActivityView('verifications')}
+                    className={`px-3 py-1.5 text-xs font-semibold rounded-lg cursor-pointer ${
+                      activityView === 'verifications'
+                        ? 'bg-white text-[#15803D] shadow-xs border border-[#E5E7EB]'
+                        : 'text-[#6B7280]'
+                    }`}
+                  >
+                    Verification Checks ({filteredVerifications.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActivityView('inspections')}
+                    className={`px-3 py-1.5 text-xs font-semibold rounded-lg cursor-pointer inline-flex items-center gap-1.5 ${
+                      activityView === 'inspections'
+                        ? 'bg-white text-[#15803D] shadow-xs border border-[#E5E7EB]'
+                        : 'text-[#6B7280]'
+                    }`}
+                  >
+                    <Camera className="w-3.5 h-3.5" />
+                    AI Photo Inspections ({filteredInspections.length})
+                  </button>
+                </div>
+
+                {selectedUserObj && (
+                  <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#E8F7ED] text-xs font-medium text-[#15803D]">
+                    <span>Filtered to: {selectedUserObj.fullName}</span>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedUserId(null)}
+                      className="underline font-semibold cursor-pointer"
+                    >
+                      Show all
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="relative w-full sm:w-64">
+                  <Search className="w-4 h-4 text-[#6B7280] absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="search"
+                    value={activitySearch}
+                    onChange={(e) => setActivitySearch(e.target.value)}
+                    placeholder="Filter by user, product, code..."
+                    className="w-full pl-9 pr-3 py-2 text-sm bg-[#F8FAF9] border border-[#E5E7EB] rounded-xl focus:outline-none focus:border-[#16A34A] focus:bg-white"
+                  />
+                </div>
+
+                {activityView === 'verifications' && (
+                  <select
+                    value={statusFilter}
+                    onChange={(e) => setStatusFilter(e.target.value as 'ALL' | VerificationStatus)}
+                    aria-label="Filter by verification status"
+                    className="px-3 py-2 text-xs font-semibold bg-white border border-[#E5E7EB] rounded-xl text-[#171717]"
+                  >
+                    <option value="ALL">All Statuses</option>
+                    <option value="REAL">REAL</option>
+                    <option value="SUSPICIOUS">SUSPICIOUS</option>
+                    <option value="FAKE">FAKE</option>
+                    <option value="UNVERIFIED">UNVERIFIED</option>
+                  </select>
+                )}
+              </div>
+            </div>
+
+            {activityView === 'verifications' ? (
+              <div className="bg-white border border-[#E5E7EB] rounded-2xl overflow-hidden">
+                {filteredVerifications.length === 0 ? (
+                  <div className="p-8 text-center text-sm text-[#6B7280]">
+                    No verification activity matches the current filters.
+                  </div>
+                ) : (
+                  <div className="divide-y divide-[#E5E7EB]">
+                    {filteredVerifications.map((rec) => (
+                      <div
+                        key={rec.id}
+                        className="px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                      >
+                        <div className="space-y-1 min-w-0">
+                          <p className="text-sm font-semibold text-[#171717] truncate">
+                            {rec.productName || 'Unregistered Identifier'}
+                          </p>
+                          <p className="text-xs text-[#6B7280] tabular-nums">
+                            <span className="font-medium text-[#171717]">
+                              {rec.userName ? `${rec.userName} (${rec.userEmail})` : 'Public Guest'}
+                            </span>{' '}
+                            · {rec.method === 'qr' ? 'QR Scan' : 'Security Code'} ·{' '}
+                            {rec.codeReference || 'N/A'} ·{' '}
+                            {new Date(rec.createdAt).toLocaleString()}
+                          </p>
+                          <p className="text-xs text-[#6B7280] line-clamp-1">{rec.reason}</p>
+                        </div>
+
+                        <span
+                          className={`text-xs font-semibold px-2.5 py-1 rounded-md self-start sm:self-center shrink-0 ${
+                            rec.status === 'REAL'
+                              ? 'bg-[#E8F7ED] text-[#15803D]'
+                              : rec.status === 'SUSPICIOUS'
+                                ? 'bg-amber-50 text-amber-800'
+                                : rec.status === 'FAKE'
+                                  ? 'bg-red-50 text-[#DC2626]'
+                                  : 'bg-slate-100 text-[#64748B]'
+                          }`}
+                        >
+                          {rec.status}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="bg-white border border-[#E5E7EB] rounded-2xl overflow-hidden">
+                {filteredInspections.length === 0 ? (
+                  <div className="p-8 text-center text-sm text-[#6B7280]">
+                    No AI photo inspection activity recorded yet.
+                  </div>
+                ) : (
+                  <div className="divide-y divide-[#E5E7EB]">
+                    {filteredInspections.map((insp) => (
+                      <div
+                        key={insp.inspectionId}
+                        className="px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                      >
+                        <div className="space-y-1 min-w-0">
+                          <p className="text-sm font-semibold text-[#171717]">
+                            {insp.productHint || 'Product Photo Inspection'}
+                          </p>
+                          <p className="text-xs text-[#6B7280] tabular-nums">
+                            <span className="font-medium text-[#171717]">
+                              {insp.userName
+                                ? `${insp.userName} (${insp.userEmail})`
+                                : 'Public Guest'}
+                            </span>{' '}
+                            · {new Date(insp.createdAt).toLocaleString()}
+                          </p>
+                          <p className="text-xs text-[#6B7280] line-clamp-2">{insp.summary}</p>
+                        </div>
+
+                        <span
+                          className={`text-xs font-semibold px-2.5 py-1 rounded-md self-start sm:self-center shrink-0 ${
+                            insp.assessment === 'NO_OBVIOUS_ISSUES'
+                              ? 'bg-[#E8F7ED] text-[#15803D]'
+                              : insp.assessment === 'POTENTIAL_INCONSISTENCIES'
+                                ? 'bg-amber-50 text-amber-800'
+                                : 'bg-slate-100 text-[#64748B]'
+                          }`}
+                        >
+                          {insp.assessment.replaceAll('_', ' ')}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* TAB 3: PRODUCTS */}
         {activeTab === 'products' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             <form
@@ -607,7 +1055,7 @@ export function AdminPage() {
           </div>
         )}
 
-        {/* TAB 2: SECURITY CODES & QR */}
+        {/* TAB 4: SECURITY CODES & QR */}
         {activeTab === 'codes' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             <div className="lg:col-span-5 space-y-5">
@@ -792,54 +1240,6 @@ export function AdminPage() {
                 ))}
               </div>
             </div>
-          </div>
-        )}
-
-        {/* TAB 3: VERIFICATION LOGS */}
-        {activeTab === 'records' && (
-          <div className="bg-white border border-[#E5E7EB] rounded-2xl overflow-hidden">
-            <div className="px-6 py-4 border-b border-[#E5E7EB]">
-              <h2 className="text-base font-semibold text-[#171717]">
-                Recent Verification Records ({records.length})
-              </h2>
-            </div>
-            {records.length === 0 ? (
-              <div className="p-8 text-center text-sm text-[#6B7280]">
-                No verification attempts recorded yet.
-              </div>
-            ) : (
-              <div className="divide-y divide-[#E5E7EB]">
-                {records.map((rec) => (
-                  <div
-                    key={rec.id}
-                    className="px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                  >
-                    <div>
-                      <p className="text-sm font-semibold text-[#171717]">
-                        {rec.productName || 'Unregistered Identifier'}
-                      </p>
-                      <p className="text-xs text-[#6B7280] mt-0.5 tabular-nums">
-                        {rec.method === 'qr' ? 'QR Scan' : 'Security Code'} ·{' '}
-                        {rec.codeReference || 'N/A'} · {new Date(rec.createdAt).toLocaleString()}
-                      </p>
-                    </div>
-                    <span
-                      className={`text-xs font-semibold px-2.5 py-1 rounded-md self-start sm:self-center ${
-                        rec.status === 'REAL'
-                          ? 'bg-[#E8F7ED] text-[#15803D]'
-                          : rec.status === 'SUSPICIOUS'
-                            ? 'bg-amber-50 text-amber-800'
-                            : rec.status === 'FAKE'
-                              ? 'bg-red-50 text-[#DC2626]'
-                              : 'bg-slate-100 text-[#64748B]'
-                      }`}
-                    >
-                      {rec.status}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
           </div>
         )}
       </div>

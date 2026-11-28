@@ -110,3 +110,46 @@ export interface UserStats {
   unverified: number;
   aiInspections: number;
 }
+
+export interface AdminOverviewStats {
+  totalUsers: number;
+  activeUsers: number;
+  adminUsers: number;
+  totalProducts: number;
+  totalSecurityCodes: number;
+  totalVerifications: number;
+  totalAiInspections: number;
+  realCount: number;
+  suspiciousCount: number;
+  fakeCount: number;
+  unverifiedCount: number;
+}
+
+export interface AdminUserSummary {
+  uid: string;
+  fullName: string;
+  email: string;
+  role: UserRole;
+  accountStatus: string;
+  createdAt: string;
+  verificationCount: number;
+  inspectionCount: number;
+  lastActivityAt: string | null;
+}
+
+export interface AdminVerificationItem extends VerificationHistoryItem {
+  userId: string | null;
+  userName: string | null;
+  userEmail: string | null;
+}
+
+export interface AdminInspectionItem {
+  inspectionId: string;
+  userId: string | null;
+  userName: string | null;
+  userEmail: string | null;
+  productHint: string | null;
+  assessment: AiAssessment;
+  summary: string;
+  createdAt: string;
+}

@@ -10,6 +10,8 @@ import {
   type AuthenticatedRequest,
 } from '../auth/session.ts';
 import type {
+  AdminOverviewStats,
+  AdminUserSummary,
   ProductRecord,
   ProductRegistrationStatus,
   SecurityCodeStatus,
@@ -488,23 +490,175 @@ adminRouter.patch('/codes/:id', requireAuth, requireAdmin, (req, res: Response) 
   res.json({ id, status, revokedAt });
 });
 
-adminRouter.get('/verifications', requireAuth, requireAdmin, (_req, res: Response) => {
+adminRouter.get('/overview', requireAuth, requireAdmin, (_req, res: Response) => {
+  const db = getDb();
+
+  const userCounts = db
+    .prepare(
+      `
+      SELECT
+        COUNT(*) AS total_users,
+        SUM(CASE WHEN account_status = 'active' THEN 1 ELSE 0 END) AS active_users,
+        SUM(CASE WHEN role = 'admin' THEN 1 ELSE 0 END) AS admin_users
+      FROM users
+    `,
+    )
+    .get() as { total_users: number; active_users: number | null; admin_users: number | null };
+
+  const productCount = db.prepare('SELECT COUNT(*) AS count FROM products').get() as {
+    count: number;
+  };
+  const codeCount = db.prepare('SELECT COUNT(*) AS count FROM security_codes').get() as {
+    count: number;
+  };
+  const aiCount = db.prepare('SELECT COUNT(*) AS count FROM ai_inspections').get() as {
+    count: number;
+  };
+
+  const verCounts = db
+    .prepare(
+      `
+      SELECT
+        COUNT(*) AS total_verifications,
+        SUM(CASE WHEN status = 'REAL' THEN 1 ELSE 0 END) AS real_count,
+        SUM(CASE WHEN status = 'SUSPICIOUS' THEN 1 ELSE 0 END) AS suspicious_count,
+        SUM(CASE WHEN status = 'FAKE' THEN 1 ELSE 0 END) AS fake_count,
+        SUM(CASE WHEN status = 'UNVERIFIED' THEN 1 ELSE 0 END) AS unverified_count
+      FROM verification_records
+    `,
+    )
+    .get() as {
+    total_verifications: number;
+    real_count: number | null;
+    suspicious_count: number | null;
+    fake_count: number | null;
+    unverified_count: number | null;
+  };
+
+  const overview: AdminOverviewStats = {
+    totalUsers: userCounts.total_users ?? 0,
+    activeUsers: userCounts.active_users ?? 0,
+    adminUsers: userCounts.admin_users ?? 0,
+    totalProducts: productCount.count ?? 0,
+    totalSecurityCodes: codeCount.count ?? 0,
+    totalVerifications: verCounts.total_verifications ?? 0,
+    totalAiInspections: aiCount.count ?? 0,
+    realCount: verCounts.real_count ?? 0,
+    suspiciousCount: verCounts.suspicious_count ?? 0,
+    fakeCount: verCounts.fake_count ?? 0,
+    unverifiedCount: verCounts.unverified_count ?? 0,
+  };
+
+  res.json({ overview });
+});
+
+adminRouter.get('/users', requireAuth, requireAdmin, (_req, res: Response) => {
   const db = getDb();
   const rows = db
     .prepare(
       `
       SELECT
-        vr.id, vr.product_id, vr.method, vr.status, vr.title, vr.reason,
-        vr.code_reference, vr.risk_signals, vr.created_at,
-        p.name AS product_name, p.brand AS product_brand, p.image_url AS product_image
-      FROM verification_records vr
-      LEFT JOIN products p ON p.id = vr.product_id
-      ORDER BY vr.created_at DESC
-      LIMIT 100
+        u.uid,
+        u.full_name,
+        u.email,
+        u.role,
+        u.account_status,
+        u.created_at,
+        (SELECT COUNT(*) FROM verification_records vr WHERE vr.user_id = u.uid) AS verification_count,
+        (SELECT COUNT(*) FROM ai_inspections ai WHERE ai.user_id = u.uid) AS inspection_count,
+        (
+          SELECT MAX(ts) FROM (
+            SELECT MAX(created_at) AS ts FROM verification_records WHERE user_id = u.uid
+            UNION ALL
+            SELECT MAX(created_at) AS ts FROM ai_inspections WHERE user_id = u.uid
+          )
+        ) AS last_activity_at
+      FROM users u
+      ORDER BY u.created_at DESC
     `,
     )
     .all() as Array<{
+    uid: string;
+    full_name: string;
+    email: string;
+    role: string;
+    account_status: string;
+    created_at: string;
+    verification_count: number;
+    inspection_count: number;
+    last_activity_at: string | null;
+  }>;
+
+  const users: AdminUserSummary[] = rows.map((row) => ({
+    uid: row.uid,
+    fullName: row.full_name,
+    email: row.email,
+    role: row.role === 'admin' ? 'admin' : 'user',
+    accountStatus: row.account_status,
+    createdAt: row.created_at,
+    verificationCount: row.verification_count,
+    inspectionCount: row.inspection_count,
+    lastActivityAt: row.last_activity_at,
+  }));
+
+  res.json({ users });
+});
+
+adminRouter.patch('/users/:uid', requireAuth, requireAdmin, (req: AuthenticatedRequest, res: Response) => {
+  const targetUid = String(req.params.uid || '').trim();
+  const accountStatus =
+    req.body?.accountStatus === 'active' || req.body?.accountStatus === 'suspended'
+      ? req.body.accountStatus
+      : null;
+
+  if (!accountStatus) {
+    res.status(400).json({ error: 'Valid accountStatus (active or suspended) is required.' });
+    return;
+  }
+
+  if (targetUid === req.user?.uid && accountStatus !== 'active') {
+    res.status(400).json({ error: 'You cannot suspend your own active administrator account.' });
+    return;
+  }
+
+  const db = getDb();
+  const info = db
+    .prepare('UPDATE users SET account_status = ? WHERE uid = ?')
+    .run(accountStatus, targetUid);
+
+  if (info.changes === 0) {
+    res.status(404).json({ error: 'User account not found.' });
+    return;
+  }
+
+  res.json({ uid: targetUid, accountStatus });
+});
+
+adminRouter.get('/verifications', requireAuth, requireAdmin, (req, res: Response) => {
+  const db = getDb();
+  const filterUid = typeof req.query.userId === 'string' ? req.query.userId.trim() : '';
+
+  const baseQuery = `
+    SELECT
+      vr.id, vr.user_id, vr.product_id, vr.method, vr.status, vr.title, vr.reason,
+      vr.code_reference, vr.risk_signals, vr.created_at,
+      p.name AS product_name, p.brand AS product_brand, p.image_url AS product_image,
+      u.full_name AS user_name, u.email AS user_email
+    FROM verification_records vr
+    LEFT JOIN products p ON p.id = vr.product_id
+    LEFT JOIN users u ON u.uid = vr.user_id
+    ${filterUid ? 'WHERE vr.user_id = ?' : ''}
+    ORDER BY vr.created_at DESC
+    LIMIT 200
+  `;
+
+  const rows = (filterUid
+    ? db.prepare(baseQuery).all(filterUid)
+    : db.prepare(baseQuery).all()) as Array<{
     id: string;
+    user_id: string | null;
+    user_name: string | null;
+    user_email: string | null;
     product_id: string | null;
     product_name: string | null;
     product_brand: string | null;
@@ -521,6 +675,9 @@ adminRouter.get('/verifications', requireAuth, requireAdmin, (_req, res: Respons
   res.json({
     records: rows.map((row) => ({
       id: row.id,
+      userId: row.user_id,
+      userName: row.user_name,
+      userEmail: row.user_email,
       productId: row.product_id,
       productName: row.product_name,
       productBrand: row.product_brand,
@@ -531,6 +688,48 @@ adminRouter.get('/verifications', requireAuth, requireAdmin, (_req, res: Respons
       reason: row.reason,
       codeReference: row.code_reference,
       riskSignals: JSON.parse(row.risk_signals || '[]') as string[],
+      createdAt: row.created_at,
+    })),
+  });
+});
+
+adminRouter.get('/inspections', requireAuth, requireAdmin, (req, res: Response) => {
+  const db = getDb();
+  const filterUid = typeof req.query.userId === 'string' ? req.query.userId.trim() : '';
+
+  const baseQuery = `
+    SELECT
+      ai.id, ai.user_id, ai.product_hint, ai.assessment, ai.summary, ai.created_at,
+      u.full_name AS user_name, u.email AS user_email
+    FROM ai_inspections ai
+    LEFT JOIN users u ON u.uid = ai.user_id
+    ${filterUid ? 'WHERE ai.user_id = ?' : ''}
+    ORDER BY ai.created_at DESC
+    LIMIT 100
+  `;
+
+  const rows = (filterUid
+    ? db.prepare(baseQuery).all(filterUid)
+    : db.prepare(baseQuery).all()) as Array<{
+    id: string;
+    user_id: string | null;
+    user_name: string | null;
+    user_email: string | null;
+    product_hint: string | null;
+    assessment: string;
+    summary: string;
+    created_at: string;
+  }>;
+
+  res.json({
+    inspections: rows.map((row) => ({
+      inspectionId: row.id,
+      userId: row.user_id,
+      userName: row.user_name,
+      userEmail: row.user_email,
+      productHint: row.product_hint,
+      assessment: row.assessment,
+      summary: row.summary,
       createdAt: row.created_at,
     })),
   });
